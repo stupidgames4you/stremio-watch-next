@@ -107,6 +107,18 @@ class BuildTest(unittest.TestCase):
         # his own rating decides, however well a film matches; a little-voted film counts because he rated it
         self.assertEqual(rows["dark"][:2], ["Loved", "Obscure"])
 
+    def test_disliked_by_the_friend_stays_out(self):
+        rows = self.names(w.build(self.root, w.Tmdb("k", fake_fetch), fake_fetch, lambda *_: {9: 9.0, 4: 1.0}))
+        self.assertEqual(rows["dark"], ["Loved", "Ronin"])
+
+    def test_series_is_not_mistaken_for_a_film(self):
+        def fetch(url, headers=None):
+            hit = {"id": 5, "name": "Watchmen", "first_air_date": "2019-01-01"} if "/tv" in url else \
+                {"id": 6, "title": "Behind Watchmen", "release_date": "2019-01-01"}
+            return json.dumps({"results": [hit]}).encode()
+        self.assertEqual(w.Tmdb("k", fetch).find("Watchmen", 2019), ("tv", 5))
+        self.assertEqual(w.Tmdb("k", fetch).find("Watchmen: Part One", 2019), ("movie", 6))
+
     def test_single_list(self):
         cfg = json.loads((self.root / "config.json").read_text())
         cfg["rows"] = [{"id": "all", "name": "All"}]
