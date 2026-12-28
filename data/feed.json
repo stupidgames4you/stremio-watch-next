@@ -1,0 +1,455 @@
+{
+ "films": {},
+ "lists": {
+  "deeper-films": [
+   {
+    "slug": "army-of-shadows",
+    "title": "Army of Shadows"
+   },
+   {
+    "slug": "rome-open-city",
+    "title": "Rome, Open City"
+   },
+   {
+    "slug": "on-the-waterfront",
+    "title": "On the Waterfront"
+   },
+   {
+    "slug": "a-brighter-summer-day",
+    "title": "A Brighter Summer Day"
+   },
+   {
+    "slug": "birds-of-passage-2018",
+    "title": "Birds of Passage"
+   },
+   {
+    "slug": "parasite-2019",
+    "title": "Parasite"
+   },
+   {
+    "slug": "witness-for-the-prosecution-1957",
+    "title": "Witness for the Prosecution"
+   },
+   {
+    "slug": "the-beat-that-my-heart-skipped",
+    "title": "The Beat That My Heart Skipped"
+   }
+  ],
+  "films-for-two": [
+   {
+    "slug": "charade",
+    "title": "Charade"
+   },
+   {
+    "slug": "wake-up-dead-man",
+    "title": "Wake Up Dead Man"
+   },
+   {
+    "slug": "see-how-they-run-2022",
+    "title": "See How They Run"
+   },
+   {
+    "slug": "la-la-land",
+    "title": "La La Land"
+   },
+   {
+    "slug": "murder-on-the-orient-express",
+    "title": "Murder on the Orient Express"
+   },
+   {
+    "slug": "eternal-sunshine-of-the-spotless-mind",
+    "title": "Eternal Sunshine of the Spotless Mind"
+   },
+   {
+    "slug": "little-women-2019",
+    "title": "Little Women"
+   },
+   {
+    "slug": "challengers",
+    "title": "Challengers"
+   }
+  ],
+  "good-times": [
+   {
+    "slug": "clue",
+    "title": "Clue"
+   },
+   {
+    "slug": "the-grand-budapest-hotel",
+    "title": "The Grand Budapest Hotel"
+   },
+   {
+    "slug": "fantastic-mr-fox",
+    "title": "Fantastic Mr. Fox"
+   },
+   {
+    "slug": "spider-man-across-the-spider-verse",
+    "title": "Spider-Man: Across the Spider-Verse"
+   },
+   {
+    "slug": "the-menu-2022",
+    "title": "The Menu"
+   },
+   {
+    "slug": "the-thursday-murder-club",
+    "title": "The Thursday Murder Club"
+   },
+   {
+    "slug": "ratatouille",
+    "title": "Ratatouille"
+   },
+   {
+    "slug": "the-truman-show",
+    "title": "The Truman Show"
+   }
+  ],
+  "solo-nights": [
+   {
+    "slug": "killers-of-the-flower-moon",
+    "title": "Killers of the Flower Moon"
+   },
+   {
+    "slug": "the-irishman-2019",
+    "title": "The Irishman"
+   },
+   {
+    "slug": "there-will-be-blood",
+    "title": "There Will Be Blood"
+   },
+   {
+    "slug": "goodfellas",
+    "title": "GoodFellas"
+   },
+   {
+    "slug": "casino",
+    "title": "Casino"
+   },
+   {
+    "slug": "one-battle-after-another",
+    "title": "One Battle After Another"
+   },
+   {
+    "slug": "eastern-promises",
+    "title": "Eastern Promises"
+   },
+   {
+    "slug": "once-upon-a-time-in-america",
+    "title": "Once Upon a Time in America"
+   }
+  ]
+ },
+ "profiles": {
+  "danielclaro": {
+   "lists": {
+    "animated-docs": [
+     {
+      "slug": "waltz-with-bashir",
+      "title": "Waltz with Bashir"
+     },
+     {
+      "slug": "walking-with-dinosaurs-2013",
+      "title": "Walking with Dinosaurs"
+     },
+     {
+      "slug": "moonbird",
+      "title": "Moonbird"
+     },
+     {
+      "slug": "to-demonstrate-how-spiders-fly",
+      "title": "To Demonstrate How Spiders Fly"
+     },
+     {
+      "slug": "fight-for-the-dardanelles",
+      "title": "Fight for the Dardanelles"
+     },
+     {
+      "slug": "the-sinking-of-the-lusitania",
+      "title": "The Sinking of the Lusitania"
+     },
+     {
+      "slug": "why-we-fight-prelude-to-war",
+      "title": "Why We Fight: Prelude to War"
+     },
+     {
+      "slug": "abuelas",
+      "title": "Abuelas"
+     },
+     {
+      "slug": "tower-2016",
+      "title": "Tower"
+     },
+     {
+      "slug": "bowling-for-columbine",
+      "title": "Bowling for Columbine"
+     }
+    ],
+    "fdg": [
+     {
+      "slug": "bug-2006",
+      "title": "Bug"
+     },
+     {
+      "slug": "sweetie",
+      "title": "Sweetie"
+     },
+     {
+      "slug": "birth-2004",
+      "title": "Birth"
+     },
+     {
+      "slug": "yi-yi",
+      "title": "Yi Yi"
+     },
+     {
+      "slug": "happy-hour-2015-1",
+      "title": "Happy Hour"
+     },
+     {
+      "slug": "the-savages",
+      "title": "The Savages"
+     },
+     {
+      "slug": "rachel-getting-married",
+      "title": "Rachel Getting Married"
+     },
+     {
+      "slug": "manchester-by-the-sea",
+      "title": "Manchester by the Sea"
+     },
+     {
+      "slug": "an-elephant-sitting-still",
+      "title": "An Elephant Sitting Still"
+     },
+     {
+      "slug": "so-long-my-son",
+      "title": "So Long, My Son"
+     }
+    ],
+    "feira-medieval": [
+     {
+      "slug": "robin-hood-prince-of-thieves",
+      "title": "Robin Hood: Prince of Thieves"
+     },
+     {
+      "slug": "the-adventures-of-robin-hood",
+      "title": "The Adventures of Robin Hood"
+     },
+     {
+      "slug": "brick",
+      "title": "Brick"
+     },
+     {
+      "slug": "ran",
+      "title": "Ran"
+     },
+     {
+      "slug": "berserk-the-golden-age-arc-i-the-egg-of-the-king",
+      "title": "Berserk: The Golden Age Arc I – The Egg of the King"
+     },
+     {
+      "slug": "chinatown",
+      "title": "Chinatown"
+     },
+     {
+      "slug": "the-name-of-the-rose",
+      "title": "The Name of the Rose"
+     }
+    ],
+    "grr-martins-favourite-sci-fi-films": [
+     {
+      "slug": "the-empire-strikes-back",
+      "title": "The Empire Strikes Back"
+     },
+     {
+      "slug": "the-day-the-earth-stood-still",
+      "title": "The Day the Earth Stood Still"
+     },
+     {
+      "slug": "the-war-of-the-worlds",
+      "title": "The War of the Worlds"
+     },
+     {
+      "slug": "dark-star",
+      "title": "Dark Star"
+     },
+     {
+      "slug": "mad-max-2",
+      "title": "Mad Max 2"
+     },
+     {
+      "slug": "invasion-of-the-body-snatchers",
+      "title": "Invasion of the Body Snatchers"
+     },
+     {
+      "slug": "alien",
+      "title": "Alien"
+     },
+     {
+      "slug": "blade-runner",
+      "title": "Blade Runner"
+     },
+     {
+      "slug": "aliens",
+      "title": "Aliens"
+     },
+     {
+      "slug": "forbidden-planet",
+      "title": "Forbidden Planet"
+     }
+    ],
+    "love-february": [
+     {
+      "slug": "its-such-a-beautiful-day",
+      "title": "It's Such a Beautiful Day"
+     },
+     {
+      "slug": "amour",
+      "title": "Amour"
+     },
+     {
+      "slug": "chungking-express",
+      "title": "Chungking Express"
+     },
+     {
+      "slug": "paris-texas",
+      "title": "Paris, Texas"
+     }
+    ],
+    "mesa-para-tres-two-electric-bongaloo": [
+     {
+      "slug": "mother-2009",
+      "title": "Mother"
+     },
+     {
+      "slug": "a-fish-called-wanda",
+      "title": "A Fish Called Wanda"
+     },
+     {
+      "slug": "crouching-tiger-hidden-dragon",
+      "title": "Crouching Tiger, Hidden Dragon"
+     },
+     {
+      "slug": "burning-2018",
+      "title": "Burning"
+     },
+     {
+      "slug": "ready-or-not-2019",
+      "title": "Ready or Not"
+     },
+     {
+      "slug": "the-apartment",
+      "title": "The Apartment"
+     },
+     {
+      "slug": "deathtrap",
+      "title": "Deathtrap"
+     },
+     {
+      "slug": "raging-bull",
+      "title": "Raging Bull"
+     },
+     {
+      "slug": "hereditary",
+      "title": "Hereditary"
+     },
+     {
+      "slug": "snowpiercer",
+      "title": "Snowpiercer"
+     }
+    ],
+    "shorts": [
+     {
+      "slug": "manoman",
+      "title": "Manoman"
+     },
+     {
+      "slug": "aanaatt",
+      "title": "AANAATT"
+     },
+     {
+      "slug": "he-sea",
+      "title": "He & Sea"
+     },
+     {
+      "slug": "private-parts-2016",
+      "title": "Private Parts"
+     },
+     {
+      "slug": "symphony-no-42",
+      "title": "Symphony No. 42"
+     },
+     {
+      "slug": "my-first-crush",
+      "title": "My First Crush"
+     },
+     {
+      "slug": "an-island-2017",
+      "title": "An Island"
+     },
+     {
+      "slug": "ryan",
+      "title": "Ryan"
+     },
+     {
+      "slug": "una-furtiva-lagrima",
+      "title": "Una Furtiva Lagrima"
+     },
+     {
+      "slug": "stems",
+      "title": "Stems"
+     }
+    ],
+    "watch-next": [
+     {
+      "slug": "persona",
+      "title": "Persona"
+     },
+     {
+      "slug": "casablanca",
+      "title": "Casablanca"
+     },
+     {
+      "slug": "barry-lyndon",
+      "title": "Barry Lyndon"
+     },
+     {
+      "slug": "city-of-god",
+      "title": "City of God"
+     },
+     {
+      "slug": "the-tree-of-life-2011",
+      "title": "The Tree of Life"
+     },
+     {
+      "slug": "solaris",
+      "title": "Solaris"
+     },
+     {
+      "slug": "m",
+      "title": "M"
+     },
+     {
+      "slug": "mirror",
+      "title": "Mirror"
+     },
+     {
+      "slug": "sunrise-a-song-of-two-humans",
+      "title": "Sunrise: A Song of Two Humans"
+     },
+     {
+      "slug": "city-lights",
+      "title": "City Lights"
+     }
+    ]
+   },
+   "ratings": {
+    "1064213": 4.0,
+    "1102883": 5.0,
+    "1417": 5.0,
+    "1755291": 5.0,
+    "1765072": 3.0,
+    "791523": 5.0
+   }
+  }
+ }
+}
