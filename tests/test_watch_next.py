@@ -94,6 +94,10 @@ class BuildTest(unittest.TestCase):
             ("Dull", "Loved by people with similar taste")])
         self.assertEqual(self.names(built)["fun"], ["Clue"])  # no films similar to your own once people are found
 
+    def test_listed_films_count(self):
+        scores = w.from_profiles({"a": {1: 5, 2: 4, 3: w.LISTED, 4: 1}}, {}, {"a": {3}})
+        self.assertEqual(sorted(scores, key=scores.get, reverse=True), [1, 2, 3])
+
     def test_single_list(self):
         cfg = json.loads((self.root / "config.json").read_text())
         cfg["rows"] = [{"id": "all", "name": "All"}]
