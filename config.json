@@ -1,0 +1,21 @@
+{
+  "letterboxd_user": "gasfe",
+  "profiles": ["danielclaro"],
+  "similar_people_weight": 0.7,
+  "similar_films_weight": 0.2,
+  "addon_name": "Watch next",
+  "films_per_row": 30,
+  "min_votes": 300,
+  "min_score": 6.5,
+  "slug_years": {"murder-on-the-orient-express": 1974, "charade": 1963, "casino": 1995, "clue": 1985},
+  "rows": [
+    {"id": "films-for-two", "name": "Films for two", "letterboxd_list": "films-for-two",
+     "like": ["Romance", "Comedy", "Mystery"], "avoid": ["Horror", "War"], "max_minutes": 140},
+    {"id": "solo-nights", "name": "Solo nights", "letterboxd_list": "solo-nights",
+     "like": ["Crime", "Thriller", "Action", "Science Fiction"], "avoid": ["Romance", "Family"]},
+    {"id": "good-times", "name": "Good times", "letterboxd_list": "good-times",
+     "like": ["Comedy", "Animation", "Adventure", "Family"], "avoid": ["War", "Horror", "History"], "max_minutes": 140},
+    {"id": "deeper-films", "name": "Deeper films", "letterboxd_list": "deeper-films",
+     "like": ["Drama", "History", "War"], "avoid": ["Family", "Animation"], "prefer_non_english": true, "min_score": 7.5}
+  ]
+}
