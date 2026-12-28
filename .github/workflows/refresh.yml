@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,22 +29,31 @@ jobs:
           key: movielens-32m
       - run: python -m unittest discover -b tests
       - name: Download MovieLens
-        # Its server leaves out the intermediate certificate, so that is fetched from the certificate
-        # authority and only used if it checks out against the system's own roots.
+        # Its server leaves out the intermediate certificates, so they are fetched from the certificate
+        # authority and only used if they lead back to one of the system's own roots.
         run: |
           [ -f ml-32m.zip ] && exit 0
           host=files.grouplens.org; tmp=$RUNNER_TEMP; roots=/etc/ssl/certs/ca-certificates.crt
-          get() {
-            openssl s_client -connect $host:443 -servername $host </dev/null 2>/dev/null | openssl x509 -out $tmp/site.pem &&
-            url=$(openssl x509 -in $tmp/site.pem -noout -ext authorityInfoAccess | sed -n 's/.*CA Issuers - URI://p' | head -1) &&
-            echo "Intermediate: $url" && curl -fsSL "$url" -o $tmp/mid.raw &&
-            { openssl x509 -inform DER -in $tmp/mid.raw -out $tmp/mid.pem 2>/dev/null || openssl x509 -in $tmp/mid.raw -out $tmp/mid.pem; } &&
-            openssl verify -CAfile $roots $tmp/mid.pem &&
-            cat $roots $tmp/mid.pem > $tmp/chain.pem &&
-            curl -fsS --retry 3 --cacert $tmp/chain.pem https://$host/datasets/movielens/ml-32m.zip -o ml-32m.part &&
-            mv ml-32m.part ml-32m.zip
+          chain() {
+            : > $tmp/mids.pem
+            openssl s_client -connect $host:443 -servername $host </dev/null 2>/dev/null | openssl x509 -out $tmp/site.pem || return 1
+            cp $tmp/site.pem $tmp/cert.pem
+            for level in 1 2 3; do
+              url=$(openssl x509 -in $tmp/cert.pem -noout -ext authorityInfoAccess | sed -n 's/.*CA Issuers - URI://p' | head -1)
+              [ -n "$url" ] || break
+              echo "Fetching $url"
+              curl -fsSL "$url" -o $tmp/raw || return 1
+              openssl x509 -inform DER -in $tmp/raw -out $tmp/cert.pem 2>/dev/null || openssl x509 -in $tmp/raw -out $tmp/cert.pem ||
+                openssl pkcs7 -inform DER -in $tmp/raw -print_certs -out $tmp/cert.pem || return 1
+              openssl x509 -in $tmp/cert.pem -noout -subject -issuer
+              cat $tmp/cert.pem >> $tmp/mids.pem
+              openssl verify -CAfile $roots -untrusted $tmp/mids.pem -verify_hostname $host $tmp/site.pem && return 0
+            done
+            return 1
           }
-          get || echo "::warning::MovieLens not downloaded"
+          chain && cat $roots $tmp/mids.pem > $tmp/chain.pem &&
+            curl -fsS --retry 3 --cacert $tmp/chain.pem https://$host/datasets/movielens/ml-32m.zip -o ml-32m.part &&
+            mv ml-32m.part ml-32m.zip || echo "::warning::MovieLens not downloaded"
       - run: python watch_next.py
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -62,4 +71,10 @@ jobs:
         with:
           path: site
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
