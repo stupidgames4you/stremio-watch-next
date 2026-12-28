@@ -27,7 +27,24 @@ jobs:
         with:
           path: ml-32m.zip
           key: movielens-32m
-      - run: python -m unittest discover tests
+      - run: python -m unittest discover -b tests
+      - name: Download MovieLens
+        # Its server leaves out the intermediate certificate, so that is fetched from the certificate
+        # authority and only used if it checks out against the system's own roots.
+        run: |
+          [ -f ml-32m.zip ] && exit 0
+          host=files.grouplens.org; tmp=$RUNNER_TEMP; roots=/etc/ssl/certs/ca-certificates.crt
+          get() {
+            openssl s_client -connect $host:443 -servername $host </dev/null 2>/dev/null | openssl x509 -out $tmp/site.pem &&
+            url=$(openssl x509 -in $tmp/site.pem -noout -ext authorityInfoAccess | sed -n 's/.*CA Issuers - URI://p' | head -1) &&
+            echo "Intermediate: $url" && curl -fsSL "$url" -o $tmp/mid.raw &&
+            { openssl x509 -inform DER -in $tmp/mid.raw -out $tmp/mid.pem 2>/dev/null || openssl x509 -in $tmp/mid.raw -out $tmp/mid.pem; } &&
+            openssl verify -CAfile $roots $tmp/mid.pem &&
+            cat $roots $tmp/mid.pem > $tmp/chain.pem &&
+            curl -fsS --retry 3 --cacert $tmp/chain.pem https://$host/datasets/movielens/ml-32m.zip -o ml-32m.part &&
+            mv ml-32m.part ml-32m.zip
+          }
+          get || echo "::warning::MovieLens not downloaded"
       - run: python watch_next.py
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
