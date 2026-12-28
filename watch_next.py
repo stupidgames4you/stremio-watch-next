@@ -193,17 +193,19 @@ def fit(film, row):
         return 0
     if row.get("max_minutes") and film["minutes"] > row["max_minutes"]:
         return 0
-    hits = len(genres & set(row["like"]))
-    if not hits:
-        return 0
-    value = hits / (len(genres) ** 0.5)
+    value = 1.0
+    if row.get("like"):
+        value = len(genres & set(row["like"])) / (len(genres) ** 0.5 or 1)
     if row.get("prefer_non_english") and film["language"] != "en":
         value *= 1.5
     return value
 
 
-def fill_rows(cfg, ranked, pinned, seen):
-    """Hand-picked films first, then recommendations. Each film appears in one row only."""
+def fill_rows(cfg, ranked, pinned, seen, chosen=()):
+    """Hand-picked films first, then films from the chosen profiles, then the rest. Each film appears in one row only.
+
+    The chosen profiles fill at most `from_profiles_per_row` places, so there is always room for similar taste.
+    """
     rows, used = {}, set(seen)
     for row in cfg["rows"]:
         rows[row["id"]] = []
@@ -212,30 +214,36 @@ def fill_rows(cfg, ranked, pinned, seen):
                 rows[row["id"]].append(film)
                 used.add(film["tmdb"])
     options = sorted(((rec * fit(film, row), row["id"], film) for rec, film in ranked for row in cfg["rows"]
-                      if fit(film, row)), key=lambda o: -o[0])
+                      if fit(film, row)), key=lambda o: (o[2]["tmdb"] not in chosen, -o[0]))
+    from_chosen = dict.fromkeys(rows, 0)
     for _, row_id, film in options:
-        if film["tmdb"] not in used and len(rows[row_id]) < cfg["films_per_row"]:
-            rows[row_id].append(film)
-            used.add(film["tmdb"])
+        if film["tmdb"] in used or len(rows[row_id]) >= cfg["films_per_row"]:
+            continue
+        if film["tmdb"] in chosen:
+            if from_chosen[row_id] >= cfg["from_profiles_per_row"]:
+                continue
+            from_chosen[row_id] += 1
+        rows[row_id].append(film)
+        used.add(film["tmdb"])
     return rows
 
 
 def write_site(cfg, rows, out):
     catalogs = [{"type": "movie", "id": r["id"], "name": r["name"]} for r in cfg["rows"] if rows[r["id"]]]
     manifest = {"id": "community.watch-next." + cfg["letterboxd_user"], "version": "1.0.0",
-                "name": cfg["addon_name"], "description": "Films to watch next, picked from Letterboxd profiles.",
+                "name": cfg["addon_name"], "description": "Films to watch next, from friends on Letterboxd and people with similar taste.",
                 "resources": ["catalog"], "types": ["movie"], "idPrefixes": ["tt"], "catalogs": catalogs}
     (out / "catalog" / "movie").mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     for r in cfg["rows"]:
         metas = [{"id": f["imdb"], "type": "movie", "name": f["title"], "releaseInfo": f["year"],
-                  "description": f["about"], "genres": f["genres"],
+                  "description": f"{f['why']}.\n\n{f['about']}", "genres": f["genres"],
                   **({"poster": "https://image.tmdb.org/t/p/w500" + f["poster"]} if f["poster"] else {})}
                  for f in rows[r["id"]]]
         (out / "catalog" / "movie" / f"{r['id']}.json").write_text(
             json.dumps({"metas": metas}, ensure_ascii=False), encoding="utf-8")
     lines = "".join(f"<h2>{html.escape(r['name'])}</h2><ol>" + "".join(
-        f"<li>{html.escape(f['title'])} ({f['year']})</li>" for f in rows[r["id"]]) + "</ol>" for r in cfg["rows"])
+        f"<li>{html.escape(f['title'])} ({f['year']}) <small>{html.escape(f['why'])}</small></li>" for f in rows[r["id"]]) + "</ol>" for r in cfg["rows"])
     (out / "index.html").write_text(
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
         f"<title>{html.escape(cfg['addon_name'])}</title><h1>{html.escape(cfg['addon_name'])}</h1>"
@@ -289,19 +297,25 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
                 pinned.setdefault(row["id"], []).append(details(tmdb, found[1]))
 
     mine = {tid: weight for (kind, tid), weight in seeds.items() if kind == "movie"}
-    others = {}
+    others, why = {}, {}
+    names = cfg.get("profile_names", {})
     for user, saved in store["profiles"].items():
         theirs = others[user] = {}
-        for entries in saved["lists"].values():  # being on one of their lists counts as a mild recommendation
+        name = names.get(user, user)
+        for list_slug, entries in saved["lists"].items():  # being on one of their lists counts as a mild recommendation
             for entry in entries:
                 found = tmdb.find(entry["title"], slug_year(cfg, entry["slug"]))
                 if found and found[0] == "movie":
                     theirs[found[1]] = LISTED
+                    why.setdefault(found[1], {})[user] = f"On {name}'s list \"{list_slug.replace('-', ' ')}\""
         for film in load_ratings(root / "data" / "profiles" / f"{user}.csv").values():
             found = tmdb.find(film["title"], film["year"]) if film["rating"] else None
             if found and found[0] == "movie":
                 theirs[found[1]] = film["rating"]
         theirs.update({int(k): v for k, v in saved["ratings"].items()})
+        for movie_id, rating in theirs.items():
+            if movie_id not in why or user not in why[movie_id] or rating != LISTED:
+                why.setdefault(movie_id, {})[user] = f"{name} rated it {rating:g}/5"
     for user, theirs in others.items():
         print(f"{user}: {len(theirs)} films, {len(theirs.keys() & mine.keys())} in common, "
               f"counts x{trust(theirs, mine):.2f}")
@@ -312,25 +326,39 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
             alike = find_alike(tastes, root / "data" / "similar_people.json", root / "ml-32m.zip")
         except (OSError, zipfile.BadZipFile) as e:
             print(f"::warning::Similar people skipped today ({e})")
-    # The profiles you chose lead, then people with similar taste, then films similar to your own favourites.
+    # Films similar to your own favourites only step in when similar people could not be read.
+    chosen = scaled(from_profiles(others, mine), 1.0)
+    sources = [chosen, scaled(alike, cfg["similar_people_weight"])]
+    if not alike:
+        sources.append(scaled(related(tmdb, seeds), cfg["similar_films_weight"]))
     scores = {}
-    for source in (scaled(from_profiles(others, mine), 1.0), scaled(alike, cfg["similar_people_weight"]),
-                   scaled(related(tmdb, seeds), cfg["similar_films_weight"])):
+    for source in sources:
         for movie_id, value in source.items():
             scores[movie_id] = scores.get(movie_id, 0) + value
+
+    def reason(movie_id):
+        reasons = list(why.get(movie_id, {}).values()) if movie_id in chosen else []
+        if movie_id in alike:
+            reasons.append("Loved by people with similar taste")
+        return "; ".join(reasons) or "Similar to films you rated highly"
+
     ranked = []
-    top = sorted(scores.items(), key=lambda s: -s[1])
-    for movie_id, rec in [t for t in top if t[0] not in seen][:400]:
+    top = [t for t in sorted(scores.items(), key=lambda s: -s[1]) if t[0] not in seen]
+    for movie_id, rec in [t for t in top if t[0] in chosen] + [t for t in top if t[0] not in chosen][:400]:
         film = details(tmdb, movie_id)
         if (film["imdb"] and film["released"] and film["votes"] >= cfg["min_votes"]
                 and film["score"] >= cfg["min_score"]):
+            film["why"] = reason(movie_id)
             ranked.append((rec, film))
-    rows = fill_rows(cfg, ranked, pinned, seen)
+    for films in pinned.values():
+        for film in films:
+            film["why"] = "On your own list"
+    rows = fill_rows(cfg, ranked, pinned, seen, chosen)
     if not any(rows.values()):
         raise SystemExit("No films found, so the published add-on is left as it was.")
     write_site(cfg, rows, root / "site")
     for r in cfg["rows"]:
-        print(f"{r['name']}: " + ", ".join(f["title"] for f in rows[r["id"]][:10]))
+        print(f"{r['name']}: " + ", ".join(f"{f['title']} [{f['why']}]" for f in rows[r["id"]][:20]))
     return rows
 
 
