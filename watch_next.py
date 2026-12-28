@@ -352,7 +352,12 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
     ranked = []
     top = [t for t in sorted(scores.items(), key=lambda s: -s[1]) if t[0] not in seen]
     for movie_id, rec in [t for t in top if t[0] in chosen] + [t for t in top if t[0] not in chosen][:400]:
-        film = details(tmdb, movie_id)
+        try:
+            film = details(tmdb, movie_id)
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            continue  # MovieLens still points to some films that TMDB has since removed
         if (film["imdb"] and film["released"] and film["votes"] >= cfg["min_votes"]
                 and film["score"] >= cfg["min_score"]):
             film["why"] = reason(movie_id)
