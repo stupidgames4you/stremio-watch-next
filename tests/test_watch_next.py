@@ -71,7 +71,7 @@ class BuildTest(unittest.TestCase):
         (self.root / "data").mkdir()
         (self.root / "data/ratings.csv").write_text("Date,Name,Year,Letterboxd URI,Rating\n,Old Seed,1990,,1\n")
         (self.root / "config.json").write_text(json.dumps({
-            "letterboxd_user": "x", "profiles": ["friend"], "similar_films_weight": 0.2, "similar_people_weight": 0.7, "addon_name": "T", "films_per_row": 5, "min_votes": 300, "min_score": 6,
+            "letterboxd_user": "x", "profiles": ["friend"], "similar_films_weight": 0.2, "similar_people_weight": 0.7, "addon_name": "T", "films_per_row": 5, "from_profiles_per_row": 2, "min_votes": 300, "min_score": 6,
             "slug_years": {}, "rows": [
                 {"id": "fun", "name": "Fun", "letterboxd_list": "fun", "like": ["Comedy"]},
                 {"id": "dark", "name": "Dark", "like": ["Crime"]}]}))
@@ -86,6 +86,20 @@ class BuildTest(unittest.TestCase):
         rows = self.names(w.build(self.root, w.Tmdb("k", fake_fetch), fake_fetch, no_people))
         # pinned film first; the friend's favourite ahead of similar films; seen, disliked-only and little-voted films left out
         self.assertEqual(rows, {"fun": ["Clue", "Airplane"], "dark": ["Loved", "Ronin"]})
+
+    def test_friend_first_then_similar_people(self):
+        built = w.build(self.root, w.Tmdb("k", fake_fetch), fake_fetch, lambda *_: {4: 9.0, 6: 1.0})
+        self.assertEqual([(f["title"], f["why"]) for f in built["dark"]], [
+            ("Loved", "friend rated it 5/5"), ("Ronin", "Loved by people with similar taste"),
+            ("Dull", "Loved by people with similar taste")])
+        self.assertEqual(self.names(built)["fun"], ["Clue"])  # no films similar to your own once people are found
+
+    def test_single_list(self):
+        cfg = json.loads((self.root / "config.json").read_text())
+        cfg["rows"] = [{"id": "all", "name": "All"}]
+        (self.root / "config.json").write_text(json.dumps(cfg))
+        rows = self.names(w.build(self.root, w.Tmdb("k", fake_fetch), fake_fetch, lambda *_: {5: 9.0, 4: 1.0}))
+        self.assertEqual(rows, {"all": ["Loved", "Airplane", "Ronin"]})
 
     def test_similar_taste_counts_more(self):
         mine = {1: 2.0, 2: -2.0}
