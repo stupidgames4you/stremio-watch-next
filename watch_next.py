@@ -67,6 +67,7 @@ class Tmdb:
 
     def find(self, title, year=None):
         """(kind, id) of the best title match. Letterboxd also lists some series, so TV is tried second."""
+        loose = None
         for kind, name_key, date_key in (("movie", "title", "release_date"), ("tv", "name", "first_air_date")):
             hits = self.get(f"/search/{kind}", query=title).get("results", [])
             if year:
@@ -74,10 +75,11 @@ class Tmdb:
                         and abs(int(h[date_key][:4]) - int(year)) <= 1]
             exact = [h for h in hits if norm(h.get(name_key, "")) == norm(title)
                      or norm(h.get("original_" + name_key, "")) == norm(title)]
-            pool = exact or (hits if year else [])
-            if pool:
-                return kind, max(pool, key=lambda h: h.get("vote_count", 0))["id"]
-        return None
+            if exact:
+                return kind, max(exact, key=lambda h: h.get("vote_count", 0))["id"]
+            if hits and year and not loose:
+                loose = kind, max(hits, key=lambda h: h.get("vote_count", 0))["id"]
+        return loose  # a different title from the right year, used only when nothing has the same title
 
 
 def parse_feed(xml_bytes):
@@ -155,8 +157,8 @@ def from_profiles(profiles, mine, listed):
         rated = [r for m, r in theirs.items() if m not in listed[name]]
         weight = trust(theirs, mine)
         # Measured against each person's own average, so generous and harsh raters count the same.
-        # It never goes above 3.5, so that 4 stars is always a recommendation.
-        average = min(3.5, (sum(rated) + 3 * NEUTRAL) / (len(rated) + 3))
+        # It never goes above 3.25, so that 3.5 stars or more is always a recommendation.
+        average = min(3.25, (sum(rated) + 3 * NEUTRAL) / (len(rated) + 3))
         for movie_id, rating in theirs.items():
             scores[movie_id] = scores.get(movie_id, 0) + weight * (0.4 if movie_id in listed[name] else rating - average)
     return {k: v for k, v in scores.items() if v > 0}
@@ -357,7 +359,8 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
         return (sum(ratings) / len(ratings) if ratings else 3.4) + scores[movie_id] / 100
 
     ranked = []
-    top = [t for t in sorted(scores.items(), key=lambda s: -s[1]) if t[0] not in seen]
+    disliked = {m for u, t in others.items() for m in t if m not in listed[u]} - chosen.keys()
+    top = [t for t in sorted(scores.items(), key=lambda s: -s[1]) if t[0] not in seen and t[0] not in disliked]
     for movie_id, _ in [t for t in top if t[0] in chosen] + [t for t in top if t[0] not in chosen][:400]:
         try:
             film = details(tmdb, movie_id)
