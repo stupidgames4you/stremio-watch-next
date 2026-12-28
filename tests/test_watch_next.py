@@ -100,6 +100,13 @@ class BuildTest(unittest.TestCase):
         scores = w.from_profiles({"a": {1: 5, 2: 4, 3: w.LISTED, 4: 1}}, {}, {"a": {3}})
         self.assertEqual(sorted(scores, key=scores.get, reverse=True), [1, 2, 3])
 
+    def test_ordered_by_the_friends_rating(self):
+        (self.root / "data/profiles").mkdir()
+        (self.root / "data/profiles/friend.csv").write_text("Name,Year,Rating\nDull,2000,4\nObscure,2001,4.5\n")
+        rows = self.names(w.build(self.root, w.Tmdb("k", fake_fetch), fake_fetch, lambda *_: {6: 9.0, 4: 1.0}))
+        # his own rating decides, however well a film matches; a little-voted film counts because he rated it
+        self.assertEqual(rows["dark"][:2], ["Loved", "Obscure"])
+
     def test_single_list(self):
         cfg = json.loads((self.root / "config.json").read_text())
         cfg["rows"] = [{"id": "all", "name": "All"}]
