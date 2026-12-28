@@ -349,19 +349,27 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
             reasons.append("Loved by people with similar taste")
         return "; ".join(reasons) or "Similar to films you rated highly"
 
+    def place(movie_id):
+        """Films from the chosen profiles are ordered by their rating; ties go to the better match. Listed ones follow."""
+        if movie_id not in chosen:
+            return scores[movie_id]
+        ratings = [t[movie_id] for u, t in others.items() if movie_id in t and movie_id not in listed[u]]
+        return (sum(ratings) / len(ratings) if ratings else 3.4) + scores[movie_id] / 100
+
     ranked = []
     top = [t for t in sorted(scores.items(), key=lambda s: -s[1]) if t[0] not in seen]
-    for movie_id, rec in [t for t in top if t[0] in chosen] + [t for t in top if t[0] not in chosen][:400]:
+    for movie_id, _ in [t for t in top if t[0] in chosen] + [t for t in top if t[0] not in chosen][:400]:
         try:
             film = details(tmdb, movie_id)
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 raise
             continue  # MovieLens still points to some films that TMDB has since removed
-        if (film["imdb"] and film["released"] and film["votes"] >= cfg["min_votes"]
-                and film["score"] >= cfg["min_score"]):
+        rated = any(movie_id in t and movie_id not in listed[u] for u, t in others.items()) and movie_id in chosen
+        known = film["votes"] >= cfg["min_votes"] and film["score"] >= cfg["min_score"]
+        if film["imdb"] and film["released"] and (rated or known):
             film["why"] = reason(movie_id)
-            ranked.append((rec, film))
+            ranked.append((place(movie_id), film))
     for films in pinned.values():
         for film in films:
             film["why"] = "On your own list"
