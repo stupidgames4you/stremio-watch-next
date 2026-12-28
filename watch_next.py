@@ -143,17 +143,22 @@ def trust(theirs, mine):
     return min(2.0, max(0.25, 1 + agreement * confidence))
 
 
-def from_profiles(profiles, mine):
-    """Score films by what the other profiles thought of them. profiles: {name: {tmdb id: rating}}."""
+def from_profiles(profiles, mine, listed):
+    """Score films by what the other profiles thought of them.
+
+    profiles: {name: {tmdb id: rating}}, listed: {name: tmdb ids they put on a list but did not rate}.
+    """
     scores = {}
-    for theirs in profiles.values():
+    for name, theirs in profiles.items():
         if not theirs:
             continue
+        rated = [r for m, r in theirs.items() if m not in listed[name]]
         weight = trust(theirs, mine)
         # Measured against each person's own average, so generous and harsh raters count the same.
-        average = (sum(theirs.values()) + 3 * NEUTRAL) / (len(theirs) + 3)
+        # It never goes above 3.5, so that 4 stars is always a recommendation.
+        average = min(3.5, (sum(rated) + 3 * NEUTRAL) / (len(rated) + 3))
         for movie_id, rating in theirs.items():
-            scores[movie_id] = scores.get(movie_id, 0) + weight * (rating - average)
+            scores[movie_id] = scores.get(movie_id, 0) + weight * (0.4 if movie_id in listed[name] else rating - average)
     return {k: v for k, v in scores.items() if v > 0}
 
 
@@ -297,11 +302,12 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
                 pinned.setdefault(row["id"], []).append(details(tmdb, found[1]))
 
     mine = {tid: weight for (kind, tid), weight in seeds.items() if kind == "movie"}
-    others, why = {}, {}
+    others, why, listed = {}, {}, {}
     names = cfg.get("profile_names", {})
     for user, saved in store["profiles"].items():
         theirs = others[user] = {}
         name = names.get(user, user)
+        rated = {}
         for list_slug, entries in saved["lists"].items():  # being on one of their lists counts as a mild recommendation
             for entry in entries:
                 found = tmdb.find(entry["title"], slug_year(cfg, entry["slug"]))
@@ -311,11 +317,12 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
         for film in load_ratings(root / "data" / "profiles" / f"{user}.csv").values():
             found = tmdb.find(film["title"], film["year"]) if film["rating"] else None
             if found and found[0] == "movie":
-                theirs[found[1]] = film["rating"]
-        theirs.update({int(k): v for k, v in saved["ratings"].items()})
-        for movie_id, rating in theirs.items():
-            if movie_id not in why or user not in why[movie_id] or rating != LISTED:
-                why.setdefault(movie_id, {})[user] = f"{name} rated it {rating:g}/5"
+                rated[found[1]] = film["rating"]
+        rated.update({int(k): v for k, v in saved["ratings"].items()})
+        listed[user] = theirs.keys() - rated.keys()
+        theirs.update(rated)
+        for movie_id, rating in rated.items():
+            why.setdefault(movie_id, {})[user] = f"{name} rated it {rating:g}/5"
     for user, theirs in others.items():
         print(f"{user}: {len(theirs)} films, {len(theirs.keys() & mine.keys())} in common, "
               f"counts x{trust(theirs, mine):.2f}")
@@ -327,7 +334,7 @@ def build(root, tmdb, fetch=http_get, find_alike=neighbours.find):
         except (OSError, zipfile.BadZipFile) as e:
             print(f"::warning::Similar people skipped today ({e})")
     # Films similar to your own favourites only step in when similar people could not be read.
-    chosen = scaled(from_profiles(others, mine), 1.0)
+    chosen = scaled(from_profiles(others, mine, listed), 1.0)
     sources = [chosen, scaled(alike, cfg["similar_people_weight"])]
     if not alike:
         sources.append(scaled(related(tmdb, seeds), cfg["similar_films_weight"]))

@@ -7,21 +7,32 @@ import hashlib
 import heapq
 import io
 import json
-import shutil
 import urllib.request
 import zipfile
 
-URL = "https://files.grouplens.org/datasets/movielens/ml-32m.zip"
+# grouplens.org's own certificate is signed by an authority that GitHub's servers don't know, so this reads a copy on
+# Hugging Face. ratings.csv is byte for byte the same in three separate copies there.
+URL = "https://huggingface.co/datasets/hazemessam/ml-32m/resolve/42dc8193d723e5de13316f4b663ee5024d87f573/"
+FILES = {"links.csv": "ef17da7710be76f7d510d5768d1b61826e3af4bf57812b9ca377e4c912123b22",
+         "ratings.csv": "91159850e41ee59c86231165a688709647e2726cab2e7ba9faf04001bd5261ee"}
 PEOPLE = 300      # how many similar people to listen to, for each person we match
 MIN_SHARED = 5    # films in common needed before two people can be compared
 KEEP = 1500       # how many scored films to remember
 
 
 def download(path):
+    """Fetch the two files needed and check they are the original ones before keeping them."""
     if not path.exists():
         part = path.with_suffix(".part")
-        with urllib.request.urlopen(URL, timeout=60) as r, part.open("wb") as f:
-            shutil.copyfileobj(r, f)
+        with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+            for name, expected in FILES.items():
+                digest = hashlib.sha256()
+                with urllib.request.urlopen(URL + name, timeout=60) as r, z.open(name, "w", force_zip64=True) as f:
+                    while chunk := r.read(1 << 20):
+                        digest.update(chunk)
+                        f.write(chunk)
+                if digest.hexdigest() != expected:
+                    raise OSError(f"{name} is not the original MovieLens file")
         part.rename(path)
     return path
 
